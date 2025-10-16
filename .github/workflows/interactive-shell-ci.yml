@@ -1,0 +1,44 @@
+name: Interactive Shell CI
+
+on:
+  workflow_dispatch:
+  pull_request:
+  push:
+    branches:
+      - main
+      - develop
+
+jobs:
+  integration:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Docker buildx (optional)
+        uses: docker/setup-buildx-action@v2
+
+      - name: Start interactive shell service
+        run: |
+          # Example: adjust to your start script (make sure script is executable)
+          chmod +x ./scripts/start-shell.sh || true
+          ./scripts/start-shell.sh &
+          echo "Waiting for shell service to become ready..."
+          sleep 5
+
+      - name: Run integration tests
+        env:
+          # Expected secrets (replace/add the ones your tests need)
+          CLOUD_SHELL_API_KEY: ${{ secrets.CLOUD_SHELL_API_KEY }}
+          SHELL_PRIVATE_KEY: ${{ secrets.SHELL_PRIVATE_KEY }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: |
+          # Replace with your actual integration test command
+          chmod +x ./scripts/integration-test.sh || true
+          ./scripts/integration-test.sh
+
+      - name: Teardown interactive shell
+        if: always()
+        run: |
+          chmod +x ./scripts/stop-shell.sh || true
+          ./scripts/stop-shell.sh || true
