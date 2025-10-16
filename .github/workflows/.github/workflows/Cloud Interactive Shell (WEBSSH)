@@ -1,0 +1,55 @@
+# .github/workflows/cloud-interactive-shell.yml
+
+name: ☁️ Cloud Interactive Shell (WEBSSH)
+
+# ------------------------------------------------
+# Trigger: Allows manual run from the GitHub Actions UI
+# ------------------------------------------------
+on:
+  workflow_dispatch:
+    inputs:
+      branch_name:
+        description: 'Branch or SHA to checkout for the session'
+        required: true
+        default: ${{ github.ref_name }}
+      timeout_minutes:
+        type: number
+        description: 'Max time (minutes) for the shell session'
+        required: false
+        default: 30
+
+jobs:
+  interactive_shell:
+    # Use the Ubuntu environment as specified in your notes
+    runs-on: ubuntu-latest
+    
+    steps:
+      # 1. Checkout the specified code to make it available in the session
+      - name: Checkout Repository Code
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.inputs.branch_name }}
+
+      # 2. Add Setup/Install Steps (optional but recommended)
+      # Use this area to install any tools, dependencies, or services 
+      # that you want to test in the shell environment.
+      - name: Setup Environment and Install Tools
+        run: |
+          echo "Preparing Ubuntu environment..."
+          sudo apt-get update
+          # Example: Install Node.js
+          # sudo apt-get install -y nodejs npm 
+          
+      # 3. 🔑 Setup the Tmate Session (The core of the interactive shell)
+      # This step pauses the workflow and provides the SSH/WebSSH details.
+      - name: Setup Tmate Session for WebSSH/SSH
+        uses: mxschmitt/action-tmate@v3
+        with:
+          # Use the user-provided timeout from the manual trigger
+          timeout-minutes: ${{ github.event.inputs.timeout_minutes }}
+          # SECURITY: Only allow the user who started the workflow to connect
+          limit-access-to-actor: true 
+          
+      # 4. Final step: Runs only after the tmate session is closed
+      - name: Session Completed
+        run: echo "The interactive shell session has concluded."
